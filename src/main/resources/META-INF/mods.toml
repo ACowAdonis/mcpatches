@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+issueTrackerURL="https://example.invalid"
+
+[[mods]]
+modId="mcpatches"
+version="${file.jarVersion}"
+displayName="MineColonies Patches"
+authors="aunaturel"
+description='''
+Fixes for MineColonies in the Au Naturel modpack. First fix: makes MineColonies ignore companion-mod
+food NBT (Salt's "Salted" tag, Spoiled's spoil timers) when matching items, so dining-hall waiters
+will serve salted/spoiled food and food requests resolve correctly.
+'''
+
+# Must load after MineColonies so its classes exist for the mixin to apply.
+[[dependencies.mcpatches]]
+    modId="minecolonies"
+    mandatory=true
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Structurize provides the placement-handler API and global list we register into.
+[[dependencies.mcpatches]]
+    modId="structurize"
+    mandatory=true
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mcpatches]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.mcpatches]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"

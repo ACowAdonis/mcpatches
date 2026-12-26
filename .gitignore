@@ -1,0 +1,11 @@
+# Build output and project-local Gradle home (keeps everything off ~/.gradle)
+/build/
+/.gradle/
+/.gradle-home/
+/run/
+# Compiled dependency we copy in to compile against (not source)
+/libs/
+/bin/
+.idea/
+.vscode/
+.claude/

@@ -1,0 +1,106 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        maven { url = 'https://maven.parchmentmc.org' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.+', changing: true
+        classpath 'org.parchmentmc:librarian:1.+'
+        classpath 'org.spongepowered:mixingradle:0.7.+'
+    }
+}
+
+plugins {
+    id 'eclipse'
+}
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.parchmentmc.librarian.forgegradle'
+apply plugin: 'org.spongepowered.mixin'
+
+version = project.mod_version
+group = project.mod_group
+archivesBaseName = "${project.mod_id}-${project.mc_version}"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'})"
+
+minecraft {
+    // Match MineColonies' build environment (it builds on the official 1.20.1 channel);
+    // parchment only adds parameter names on top of official names, so reobf targets are identical.
+    mappings channel: 'parchment', version: '2023.07.02-1.20.1'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                "${project.mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                "${project.mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir {
+        name "libs"
+        dir file('libs')
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${mc_version}-${forge_version}"
+
+    // Mixin annotation processor (generates the refmap).
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // Compile (only) against the production MineColonies jar; ForgeGradle deobfuscates it
+    // into the workspace mappings. Not bundled at runtime - the real mod provides it.
+    compileOnly fg.deobf("libs:${minecolonies_artifact}:${minecolonies_version}")
+
+    // Structurize provides the IPlacementHandler API and the global PlacementHandlers list
+    // through which MineColonies and every style pack compute and place builds. Always present
+    // at runtime (MineColonies requires it); compile-only here, same flatDir libs pattern.
+    compileOnly fg.deobf("libs:${structurize_artifact}:${structurize_version}")
+}
+
+mixin {
+    add sourceSets.main, "${project.mod_id}.refmap.json"
+    config "${project.mod_id}.mixins.json"
+}
+
+jar {
+    manifest {
+        attributes([
+            "Specification-Title"     : project.mod_id,
+            "Specification-Vendor"    : "aunaturel",
+            "Specification-Version"   : "1",
+            "Implementation-Title"    : project.name,
+            "Implementation-Version"  : project.version,
+            "Implementation-Vendor"   : "aunaturel",
+            "MixinConfigs"            : "${project.mod_id}.mixins.json"
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
